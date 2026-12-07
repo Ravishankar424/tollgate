@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tollgate"
+version = "0.1.0"
+description = "Capability broker and spend proxy built for autonomous AI agents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+  {name = "Ravishankar Kushwaha", email = "rs6816635@gmail.com"}
+]
+
+[project.scripts]
+tollgate = "tollgate.__main__:main"

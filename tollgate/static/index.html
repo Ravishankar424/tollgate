@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>tollgate — Agent Capability Broker</title>
+  <style>
+    :root {
+      --bg: #f6f6f3;
+      --surface: #ffffff;
+      --surface-alt: #f0efe9;
+      --border: #dcdcd6;
+      --ink: #171715;
+      --muted: #61615b;
+      --ok-bg: #e7f4ec;
+      --ok-fg: #185c37;
+      --warn-bg: #fdf3dc;
+      --warn-fg: #7a4f01;
+      --err-bg: #fbe9e7;
+      --err-fg: #8c2218;
+      --accent: #1d4ed8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-family: var(--mono);
+      letter-spacing: -0.02em;
+    }
+    .brand span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .chain-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .chain-pill.valid {
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      border-color: #b7DFc6;
+    }
+    .chain-pill.broken {
+      background: var(--err-bg);
+      color: var(--err-fg);
+      border-color: #f0b8b2;
+    }
+    main {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 16px;
+    }
+    .panel-head {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .panel-body {
+      padding: 14px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      margin-top: 10px;
+    }
+    label:first-child { margin-top: 0; }
+    input, select {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 13px;
+      background: var(--surface);
+    }
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { background: var(--surface-alt); }
+    button.primary {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+    button.primary:hover { background: #2f2f2b; }
+    button.danger {
+      color: var(--err-fg);
+      border-color: #e4b5b0;
+      background: #fff9f8;
+    }
+    button.approve {
+      color: var(--ok-fg);
+      border-color: #b7DFc6;
+      background: var(--ok-bg);
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+    .badge.ok, .badge.allowed, .badge.approved { background: var(--ok-bg); color: var(--ok-fg); }
+    .badge.pending, .badge.approval_required { background: var(--warn-bg); color: var(--warn-fg); }
+    .badge.blocked, .badge.rejected, .badge.revoked, .badge.failed { background: var(--err-bg); color: var(--err-fg); }
+    .item {
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #fcfcfa;
+    }
+    .item:last-child { margin-bottom: 0; }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .bar-wrap {
+      height: 6px;
+      background: var(--surface-alt);
+      border-radius: 3px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--ink);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    pre {
+      margin: 8px 0 0;
+      padding: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>tollgate</h1>
+      <span>Capability broker and spend proxy for autonomous agents</span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span id="chainBadge" class="chain-pill">audit chain: checking...</span>
+      <button onclick="refreshState()">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="panel">
+        <div class="panel-head">Issue Agent Lease</div>
+        <div class="panel-body">
+          <label for="agentName">Agent Name</label>
+          <input id="agentName" value="ops-buyer-01" />
+
+          <label for="purpose">Purpose</label>
+          <input id="purpose" value="Office hardware and sandbox credit restock" />
+
+          <div class="row2">
+            <div>
+              <label for="maxSpend">Max Spend (USD)</label>
+              <input id="maxSpend" type="number" value="50" min="1" step="1" />
+            </div>
+            <div>
+              <label for="approvalAbove">Require Approval Above (USD)</label>
+              <input id="approvalAbove" type="number" value="25" min="0" step="1" />
+            </div>
+          </div>
+
+          <label for="allowedVendors">Allowed Vendors (comma-separated)</label>
+          <input id="allowedVendors" value="acme-supply,northstar-cloud" />
+
+          <label for="allowedDomains">Allowed Notification Domains</label>
+          <input id="allowedDomains" value="team.local" />
+
+          <div class="btn-group">
+            <button class="primary" onclick="createLease()">Mint Signed Lease</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">Run Sandbox Agent Scenarios</div>
+        <div class="panel-body">
+          <label for="leaseSelect">Target Lease</label>
+          <select id="leaseSelect"></select>
+          <div class="btn-group">
+            <button class="primary" onclick="runScenario('routine_restock')">1. Routine Restock ($14)</button>
+            <button onclick="runScenario('high_value_approval')">2. High-Value Hold ($32)</button>
+            <button class="danger" onclick="runScenario('blocked_vendor_attack')">3. Prompt-Injected Order</button>
+          </div>
+          <pre id="scenarioOut">Select a lease (or mint one above) and run a scenario to inspect agent discovery, policy checks, and receipts.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="panel">
+        <div class="panel-head">
+          <span>Human Approval Queue</span>
+          <span class="muted" id="pendingCount">0 pending</span>
+        </div>
+        <div class="panel-body" id="approvalsBox">
+          <div class="muted">No approval holds yet.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span>Active & Historical Leases</span>
+          <span class="muted" id="leaseCount">0 leases</span>
+        </div>
+        <div class="panel-body" id="leasesBox">
+          <div class="muted">No leases minted yet.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span>Tamper-Evident Audit Log (SHA-256 Chain)</span>
+          <span class="muted" id="auditCount">0 receipts</span>
+        </div>
+        <div class="panel-body" style="padding:0;">
+          <table>
+            <thead>
+              <tr>
+                <th>Seq / Receipt</th>
+                <th>Tool</th>
+                <th>Outcome</th>
+                <th>Cost</th>
+                <th>Chain Hash</th>
+              </tr>
+            </thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function fmtUsd(cents) {
+      return "$" + (Number(cents || 0) / 100).toFixed(2);
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    async function api(method, url, body) {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json();
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    async function createLease() {
+      const vendors = document.getElementById("allowedVendors").value
+        .split(",").map(s => s.trim()).filter(Boolean);
+      const domains = document.getElementById("allowedDomains").value
+        .split(",").map(s => s.trim()).filter(Boolean);
+      const payload = {
+        agent_name: document.getElementById("agentName").value.trim(),
+        purpose: document.getElementById("purpose").value.trim(),
+        max_spend_cents: Math.round(Number(document.getElementById("maxSpend").value) * 100),
+        approval_above_cents: Math.round(Number(document.getElementById("approvalAbove").value) * 100),
+        rules: {
+          allowed_vendors: vendors,
+          allowed_email_domains: domains,
+          max_qty: 5
+        }
+      };
+      const res = await api("POST", "/api/leases", payload);
+      if (res.ok) {
+        await refreshState();
+        document.getElementById("leaseSelect").value = res.data.lease_id;
+      }
+    }
+
+    async function revokeLease(leaseId) {
+      await api("POST", `/api/leases/${encodeURIComponent(leaseId)}/revoke`);
+      await refreshState();
+    }
+
+    async function decideHold(holdId, approve) {
+      const note = approve ? "Approved in operator console" : "Rejected in operator console";
+      const res = await api("POST", `/api/approvals/${encodeURIComponent(holdId)}/decide`, { approve, note });
+      if (res.ok && approve) {
+        // Automatically resume the held idempotent call so the demo feels immediate.
+        const resumeRes = await api("POST", "/api/demo/resume", { hold_id: holdId });
+        document.getElementById("scenarioOut").textContent = JSON.stringify(resumeRes.data, null, 2);
+      }
+      await refreshState();
+    }
+
+    async function runScenario(scenario) {
+      const leaseId = document.getElementById("leaseSelect").value;
+      if (!leaseId) {
+        document.getElementById("scenarioOut").textContent = "Mint a lease first.";
+        return;
+      }
+      const res = await api("POST", "/api/demo/run", { lease_id: leaseId, scenario });
+      document.getElementById("scenarioOut").textContent = JSON.stringify(res.data, null, 2);
+      await refreshState();
+    }
+
+    function renderState(state) {
+      const chainBadge = document.getElementById("chainBadge");
+      if (state.chain.valid) {
+        chainBadge.className = "chain-pill valid";
+        chainBadge.textContent = `audit chain valid (${state.chain.entries} entries)`;
+      } else {
+        chainBadge.className = "chain-pill broken";
+        chainBadge.textContent = `audit chain broken: ${state.chain.error}`;
+      }
+
+      const select = document.getElementById("leaseSelect");
+      const prev = select.value;
+      select.innerHTML = "";
+      for (const l of state.leases) {
+        const opt = document.createElement("option");
+        opt.value = l.lease_id;
+        opt.textContent = `${l.lease_id} · ${l.agent_name} (${fmtUsd(l.remaining_cents)} left${l.revoked ? ", REVOKED" : ""})`;
+        select.appendChild(opt);
+      }
+      if (prev && state.leases.some(l => l.lease_id === prev)) {
+        select.value = prev;
+      }
+
+      const approvals = state.approvals;
+      const pending = approvals.filter(a => a.status === "pending");
+      document.getElementById("pendingCount").textContent = `${pending.length} pending`;
+      const approvalsBox = document.getElementById("approvalsBox");
+      if (!approvals.length) {
+        approvalsBox.innerHTML = `<div class="muted">No approval holds yet. Run scenario 2 ("High-Value Hold") to trigger one.</div>`;
+      } else {
+        approvalsBox.innerHTML = approvals.map(a => `
+          <div class="item">
+            <div class="item-top">
+              <span class="mono"><strong>${esc(a.hold_id)}</strong> · ${esc(a.tool_name)}</span>
+              <span class="badge ${esc(a.status)}">${esc(a.status)}</span>
+            </div>
+            <div class="muted">${esc(a.reason)} · Estimated: <strong>${fmtUsd(a.estimated_cents)}</strong></div>
+            <pre>${esc(JSON.stringify(a.args, null, 2))}</pre>
+            ${a.status === "pending" ? `
+              <div class="btn-group">
+                <button class="approve" onclick="decideHold('${esc(a.hold_id)}', true)">Approve & Resume</button>
+                <button class="danger" onclick="decideHold('${esc(a.hold_id)}', false)">Reject</button>
+              </div>
+            ` : `<div class="muted" style="margin-top:6px;">Decision by ${esc(a.decided_by || "operator")}: ${esc(a.decision_note || "")}</div>`}
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("leaseCount").textContent = `${state.leases.length} leases`;
+      const leasesBox = document.getElementById("leasesBox");
+      if (!state.leases.length) {
+        leasesBox.innerHTML = `<div class="muted">No leases minted yet.</div>`;
+      } else {
+        leasesBox.innerHTML = state.leases.map(l => {
+          const pct = l.max_spend_cents ? Math.min(100, Math.round((l.spent_cents / l.max_spend_cents) * 100)) : 0;
+          return `
+            <div class="item">
+              <div class="item-top">
+                <span class="mono"><strong>${esc(l.lease_id)}</strong> · ${esc(l.agent_name)}</span>
+                <span class="badge ${l.revoked ? "revoked" : "ok"}">${l.revoked ? "revoked" : "active"}</span>
+              </div>
+              <div class="muted">${esc(l.purpose)}</div>
+              <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div>
+              <div class="item-top" style="margin-bottom:0;">
+                <span class="mono">Spent ${fmtUsd(l.spent_cents)} / ${fmtUsd(l.max_spend_cents)} · Approval &gt; ${fmtUsd(l.approval_above_cents)}</span>
+                ${!l.revoked ? `<button class="danger" onclick="revokeLease('${esc(l.lease_id)}')">Revoke</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("auditCount").textContent = `${state.audit.length} receipts`;
+      document.getElementById("auditBody").innerHTML = state.audit.map(r => `
+        <tr>
+          <td class="mono">#${r.seq} ${esc(r.receipt_id)}<br><span class="muted">${esc(r.lease_id)}</span></td>
+          <td class="mono">${esc(r.tool_name)}</td>
+          <td><span class="badge ${esc(r.outcome)}">${esc(r.outcome)}</span></td>
+          <td class="mono">${fmtUsd(r.cost_cents)}</td>
+          <td class="mono">${esc(r.entry_hash.slice(0, 14))}...<br><span class="muted">prev: ${esc(r.prev_hash.slice(0, 10))}...</span></td>
+        </tr>
+      `).join("");
+    }
+
+    async function refreshState() {
+      const res = await api("GET", "/api/state");
+      if (res.ok) renderState(res.data);
+    }
+
+    refreshState();
+  </script>
+</body>
+</html>
